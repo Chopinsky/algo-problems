@@ -59,25 +59,37 @@ from collections import defaultdict
 class Solution:
   def friendRequests(self, n: int, restrictions: List[List[int]], requests: List[List[int]]) -> List[bool]:
     # e = defaultdict(set)
-    group = [i for i in range(n)]
-    group_list = defaultdict(set)
-    group_members = {i: set([i]) for i in range(n)}
+    group = list(range(n))
+    forbidden = defaultdict(set)
+    members = [set([i]) for i in range(n)]
     
     def find(src: List[int], x: int) -> int:
-      while src[x] != x:
-        x = src[x]
+      if src[x] == x:
+        return x
+
+      root = find(src, src[x])
+      src[x] = root
+
+      return root
         
-      return x
+    def union(rx: int, ry: int):
+      root = min(rx, ry)
+      child = rx if root == ry else ry
+      
+      # union and expand
+      forbidden[root] |= forbidden[child]
+      members[root] |= members[child]
+      group[child] = root
     
     for x, y in restrictions:
       # union(group, x, y)
-      group_list[x].add(y)
-      group_list[y].add(x)
+      forbidden[x].add(y)
+      forbidden[y].add(x)
       
     ans = []
     for x, y in requests:
       # if x, y are directly restricted
-      if (y in group_list[x]) or (x in group_list[y]):
+      if (y in forbidden[x]) or (x in forbidden[y]):
         ans.append(False)
         continue
       
@@ -86,24 +98,12 @@ class Solution:
       
       # if the groups are intersect -- causing direct or indirect restricted
       # list to be violated
-      if (group_members[ry] & group_list[rx]) or (group_members[rx] & group_list[ry]):
+      if (members[ry] & forbidden[rx]) or (members[rx] & forbidden[ry]):
         ans.append(False)
         continue
 
-      # print('union:', (x, rx), (y, ry), group_list)
+      # print('union:', (x, rx), (y, ry), forbidden)
       ans.append(True)
-      root = min(rx, ry)
-      
-      # union and expand
-      if root != rx:
-        # ry is the root
-        group_list[root] |= group_list[rx]
-        group_members[root] |= group_members[rx]
-        group[rx] = root
-      else:
-        # rx is the root
-        group_list[root] |= group_list[ry]
-        group_members[root] |= group_members[ry]
-        group[ry] = root
+      union(rx, ry)
     
     return ans

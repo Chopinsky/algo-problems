@@ -39,11 +39,48 @@ Constraints:
 s only contains lower case English letters.
 '''
 
-
 from typing import List
+from collections import defaultdict
 
 
 class Solution:
+  def smallestStringWithSwaps(self, s: str, pairs: list[list[int]]) -> str:
+    n = len(s)
+    g = [i for i in range(n)]
+
+    def find(x: int) -> int:
+      if g[x] == x:
+        return x
+
+      root = find(g[x])
+      g[x] = root
+
+      return root
+
+    def union(x: int, y: int) -> int:
+      rx, ry = find(x), find(y)
+      if rx <= ry:
+        g[ry] = rx
+      else:
+        g[rx] = ry
+
+    for x, y in pairs:
+      union(x, y)
+
+    grouped = defaultdict(list)
+    for x in range(n):
+      rx = find(x)
+      grouped[rx].append(x)
+
+    # print('init:', grouped)
+    cand = list(s)
+    for lst in grouped.values():
+      ch = sorted(s[i] for i in lst)
+      for i, c in zip(lst, ch):
+        cand[i] = c
+
+    return ''.join(cand)
+
   def smallestStringWithSwaps(self, s: str, pairs: List[List[int]]) -> str:
     chars = list(s)
     idx = [i for i in range(len(chars))]

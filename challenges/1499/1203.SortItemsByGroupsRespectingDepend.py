@@ -35,6 +35,112 @@ from collections import defaultdict
 
 
 class Solution:
+  def sortItems(self, n: int, m: int, group: list[int], beforeItems: list[list[int]]) -> list[int]:
+    g_item = [[] for _ in range(m)]
+    ch = [[] for _ in range(n)]
+    ch_g = [set() for _ in range(n)]
+    pre = [0] * n
+    pre_g = [0] * m
+    cand = []
+    cand_g = []
+    seen = set()
+    debug = False
+
+    for i, gi in enumerate(group):
+      if gi >= 0:
+        g_item[gi].append(i)
+
+      b = beforeItems[i]
+      if not b and gi == -1:
+        cand.append(i)
+
+      for j in b:
+        pre[i] += 1
+        ch[j].append(i)
+        gj = group[j]
+
+        if gi != gj and gi >= 0:
+          pre_g[gi] += 1
+          if debug:
+            print('group dep:', (i, j), (gi, gj))
+        
+        # if gi not in ch_g[gj]:
+        #   ch_g[gj].add(gi)
+
+    for gi, cnt in enumerate(pre_g):
+      if not g_item[gi]:
+        # empty group, skip
+        continue
+
+      if cnt == 0:
+        # no external dependency:
+        cand_g.append(gi)
+
+    ans = []
+    if debug:
+      print('init:', g_item, ch, pre, pre_g)
+      print('cand:', cand, cand_g)
+
+    def add_item(i: int) -> list:
+      freed = []
+      if i in seen:
+        return freed
+
+      ans.append(i)
+      seen.add(i)
+      gi = group[i]
+
+      for j in ch[i]:
+        pre[j] -= 1
+        gj = group[j]
+        if gj < 0:
+          if pre[j] == 0:
+            # no group, just enqueue
+            cand.append(j)
+
+          continue
+        
+        if gi == gj and pre[j] == 0:
+          freed.append(j)
+
+        if gj != gi:
+          pre_g[gj] -= 1
+          if not pre_g[gj]:
+            cand_g.append(gj)
+
+      if debug:
+        print('freed:', i, freed)
+
+      return freed
+
+    def add_group(gi: int) -> bool:
+      lst = [i for i in g_item[gi] if pre[i] == 0]
+      added = 0
+
+      while lst:
+        i = lst.pop()
+        lst.extend(add_item(i))
+        added += 1
+
+      if debug:
+        print('add group:', gi, pre_g)
+
+      return added == len(g_item[gi])
+
+    while cand or cand_g:
+      if cand:
+        add_item(cand.pop())
+        continue
+
+      if cand_g:
+        if not add_group(cand_g.pop()):
+          break
+
+    if debug:
+      print('fin:', ans)
+
+    return [] if len(ans) != n else ans
+
   def sortItems(self, n: int, m: int, group: List[int], beforeItems: List[List[int]]) -> List[int]:
     groups = defaultdict(list)
     free = set()
@@ -116,136 +222,3 @@ class Solution:
       
     # print('fin:', ans, dep_cnt)
     return ans if len(ans) == n else []
-        
-        
-  def sortItems0(self, n: int, m: int, group: List[int], beforeItems: List[List[int]]) -> List[int]:
-    prior = defaultdict(set)
-    dependency = [len(beforeItems[i]) for i in range(n)]
-    behind_items = [[] for _ in range(n)]
-    groups = defaultdict(set)
-    
-    for i, g in enumerate(group):
-      if g >= 0:
-        groups[g].add(i)
-        prior[g] |= set(beforeItems[i])
-      
-      # adding the item to 
-      for bi in beforeItems[i]:
-        behind_items[bi].append(i)
-    
-    ans = []
-    freed_items = set()
-    freed_groups = []
-    seen_groups = set([-1])
-    
-    def add_item(idx: int) -> bool:
-      if dependency[idx] > 0:
-        return False
-      
-      for j in behind_items[idx]:
-        dependency[j] -= 1
-        
-        # if the item-j has no more dependencies
-        if not dependency[j]:
-          freed_items.add(j)
-          
-        gj = group[j]
-        prior[gj].discard(idx)
-        
-        # if the group the item-j belongs to has no
-        # more dependencies
-        if not prior[gj] and gj not in seen_groups:
-          freed_groups.append(gj)
-      
-      ans.append(idx)
-      freed_items.discard(idx)
-      
-      return True
-    
-    def add_group(g: int) -> bool:
-      if len(prior[g]) > 0:
-        return False
-      
-      freed = []
-      count = 0
-      
-      for i in groups[g]:
-        if i not in freed_items:
-          continue
-          
-        freed_items.discard(i)
-        freed.append(i)
-        
-      while freed:
-        i = freed.pop()
-        ans.append(i)
-        count += 1
-        
-        for j in behind_items[i]:
-          dependency[j] -= 1
-          gj = group[j]
-          prior[gj].discard(i)
-
-          # if the item-j has no more dependencies
-          if not dependency[j]:
-            if gj == g:
-              freed.append(j)
-            else:
-              freed_items.add(j)
-
-          # if the group the item-j belongs to has no
-          # more dependencies
-          if not prior[gj] and gj != g and gj not in seen_groups:
-            freed_groups.append(gj)
-      
-      # print('add group:', g, count, groups[g])
-      return count == len(groups[g])
-    
-    for i in range(n):
-      g = group[i]
-      
-      # discard self-ref for groups
-      if i in prior[g] and g >= 0:
-        prior[g].discard(i)
-        
-      # free to use items
-      if not beforeItems[i]:
-        freed_items.add(i)
-        
-    for g in prior:
-      if not prior[g] and g != -1:
-        freed_groups.append(g)
-          
-    # print(groups, prior, freed_items, freed_groups)
-  
-    while freed_items or freed_groups:
-      # add all freed non-grouped items, quit
-      # if illegal case (?)
-      freed_none = []
-      for i in freed_items:
-        if group[i] == -1:
-          freed_none.append(i)
-          
-      for i in freed_none:
-        if not add_item(i):
-          # print('item q:', i)
-          return []
-        
-      # print('post items', freed_items, freed_groups)
-      
-      # won't proceed from here anymore
-      if not freed_none and not freed_groups:
-        break
-      
-      # add all freed groups, quit if the group
-      # has cycles inside the items
-      while freed_groups:
-        g = freed_groups.pop()
-        seen_groups.add(g)
-        
-        if not add_group(g):
-          # print('group q:', g)
-          return []
-    
-    return ans if len(ans) == n else []
-  

@@ -41,6 +41,32 @@ from heapq import heappush, heappop
 
 
 class Solution:
+  def minimumBuckets(self, hamsters: str) -> int:
+    if hamsters.startswith('HH') or hamsters.endswith('HH') or 'HHH' in hamsters or hamsters == 'H':
+      return -1
+
+    arr = list(hamsters)
+    n = len(arr)
+    cnt = 0
+    done = set()
+    # print('init:', arr)
+
+    for i in range(n):
+      if i > 0 and i < n-1 and arr[i] == '.' and arr[i-1] == 'H' and arr[i+1] == 'H' and i-1 not in done:
+        done.add(i-1)
+        done.add(i+1)
+        cnt += 1
+
+    for i in range(n):
+      if arr[i] == '.':
+        continue
+
+      if i not in done:
+        done.add(i)
+        cnt += 1
+
+    return cnt
+
   def minimumBuckets(self, street: str) -> int:
     h = set()
     s = []

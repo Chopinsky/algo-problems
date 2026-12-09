@@ -43,6 +43,28 @@ from typing import List
 
 
 class Solution:
+  def minimumAverageDifference(self, nums: list[int]) -> int:
+    n = len(nums)
+    pf = 0
+    sf = sum(nums)
+    idx = -1
+    res = float('inf')
+
+    for i, val in enumerate(nums):
+      pf += val
+      sf -= val
+      pfc = i+1
+      sfc = max(1, n-pfc)
+      diff = abs(pf//pfc - sf//sfc)
+
+      if diff < res:
+        res = diff
+        idx = i
+
+      # print('iter:', (i, val), (pf, pfc), (sf, sfc))
+
+    return idx
+
   def minimumAverageDifference(self, nums: List[int]) -> int:
     total = sum(nums)
     n = len(nums)

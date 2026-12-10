@@ -43,7 +43,23 @@ operations[i][1] will not exist in nums when applying the ith operation.
 from typing import List
 from collections import defaultdict
 
+
 class Solution:
+  def arrayChange(self, nums: list[int], operations: list[list[int]]) -> list[int]:
+    pos = defaultdict(set)
+    for i, val in enumerate(nums):
+      pos[val].add(i)
+
+    for u, v in operations:
+      for i in pos[u]:
+        nums[i] = v
+        pos[v].add(i)
+
+      pos[u].clear()
+
+    # print('done:', pos)
+    return nums
+
   def arrayChange(self, nums: List[int], operations: List[List[int]]) -> List[int]:
     coord = defaultdict(set)
     n = len(nums)

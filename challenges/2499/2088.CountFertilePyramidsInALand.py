@@ -55,11 +55,65 @@ n == grid[i].length
 grid[i][j] is either 0 or 1.
 '''
 
-
 from typing import List
 
 
 class Solution:
+  def countPyramids(self, grid: list[list[int]]) -> int:
+    m, n = len(grid), len(grid[0])
+    prev = None
+    curr = [0]*n
+    cnt = 0
+
+    for x in range(m-1, -1, -1):
+      for y in range(n-1, -1, -1):
+        if grid[x][y] == 0:
+          continue
+
+        curr[y] = 1
+        if x == m-1 or y == 0 or y == n-1 or grid[x+1][y] == 0:
+          # single point and/or no way to build a pyramid
+          continue
+
+        lh = prev[y-1]
+        rh = prev[y+1]
+
+        # get the height of the shortest pyramid from both left and right
+        curr[y] = max(curr[y], 1+min(lh, rh))
+        if curr[y] > 1:
+          cnt += curr[y] - 1
+
+      prev = curr
+      curr = [0]*n
+
+    # print('bottom-up:', cnt, dp)
+    prev = None
+    curr = [0]*n
+
+    for x in range(m):
+      for y in range(n):
+        if grid[x][y] == 0:
+          continue
+
+        curr[y] = 1
+        if x == 0 or y == 0 or y == n-1 or grid[x-1][y] == 0:
+          continue
+
+        lh = prev[y-1]
+        rh = prev[y+1]
+        
+        # get the height of the shortest pyramid from both left and right
+        curr[y] = max(curr[y], 1+min(lh, rh))
+        if curr[y] > 1:
+          cnt += curr[y] - 1
+
+      prev = curr
+      curr = [0]*n
+
+    # print('top-down:', cnt, dp)
+
+    return cnt
+
   def countPyramids(self, grid: List[List[int]]) -> int:
     m, n = len(grid), len(grid[0])
     if m == 1 or n < 3:

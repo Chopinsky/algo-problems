@@ -40,7 +40,44 @@ Groups of farmland are rectangular in shape.
 
 from typing import List
 
+
 class Solution:
+  def findFarmland(self, land: list[list[int]]) -> list[list[int]]:
+    m, n = len(land), len(land[0])
+    seen = set()
+    ans = []
+
+    def find(x0: int, y0: int):
+      y1 = y0
+      x1 = x0
+
+      while y1 < n and land[x0][y1] == 1:
+        y1 += 1
+
+      y1 -= 1
+      while x1 < m and land[x1][y1] == 1:
+        x1 += 1
+
+      x1 -= 1
+      ans.append([x0, y0, x1, y1])
+      # print('iter:', (x0, y0), (x1, y1))
+
+      for xx in range(x0, x1+1):
+        for yy in range(y0, y1+1):
+          seen.add((xx, yy))
+
+    for x in range(m):
+      for y in range(n):
+        if land[x][y] == 0:
+          continue
+
+        if (x, y) in seen:
+          continue
+
+        find(x, y)
+
+    return ans
+        
   def findFarmland(self, land: List[List[int]]) -> List[List[int]]:
     farm = set()
     m, n = len(land), len(land[0])
